@@ -9,9 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ag-ui/client": "^1.0.6",
     "@base-ui/react": "^1.10.0",
     "@copilotkit/react-core": "^1.93.1",
     "@copilotkit/react-ui": "^1.93.1",
+    "@copilotkit/runtime": "^1.93.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
