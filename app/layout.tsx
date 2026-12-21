@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 
+import { Chat } from "@/components/chat";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -34,21 +36,20 @@ export default function RootLayout({
       lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset>
-            {/* NAVBAR */}
-            <header className="flex h-14 items-center gap-2 border-b px-4">
-              <SidebarTrigger />
-              <h1 className="font-semibold">Mon Agent CRM</h1>
-            </header>
-
-            {/* CONTENU DE LA PAGE */}
-            <main className="p-6">{children}</main>
-          </SidebarInset>
-        </SidebarProvider>
-      </body>
+      <body>
+  <Chat>
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <header className="flex h-14 items-center gap-2 border-b px-4">
+          <SidebarTrigger />
+          <h1 className="font-semibold">Mon Agent CRM</h1>
+        </header>
+        <main className="p-6">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
+  </Chat>
+</body>
     </html>
   );
 }
