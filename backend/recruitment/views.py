@@ -11,6 +11,8 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from .services import process_cv
+
 from .audit import log
 from .models import (Application, AuditLog, CandidateProfile, CVVersion,
                      Interview, JobOffer, MatchResult)
@@ -98,21 +100,58 @@ class CVVersionViewSet(viewsets.ModelViewSet):
             qs = qs.filter(candidate__user=self.request.user)
         return qs
 
-    @transaction.atomic
     def perform_create(self, serializer):
         profile = profile_of(self.request.user)
-        last = profile.cv_versions.aggregate(m=Max("version"))["m"] or 0
-        profile.cv_versions.update(is_active=False)   # l'ancienne version est conservée
-        cv = serializer.save(candidate=profile, version=last + 1, is_active=True)
+        with transaction.atomic():
+            last = profile.cv_versions.aggregate(m=Max("version"))["m"] or 0
+            profile.cv_versions.update(is_active=False)  # l'ancienne version est conservée
+            cv = serializer.save(candidate=profile, version=last + 1, is_active=True)
         log(self.request.user, "cv.upload", f"cv:{cv.id}", version=cv.version)
+        process_cv(cv)  # extraction + structuration (quelques secondes)
 
     @action(detail=True, methods=["get"])
     def download(self, request, pk=None):
-        cv = self.get_object()   # le queryset filtré protège l'accès
+        cv = self.get_object()  # le queryset filtré protège l'accès
         log(request.user, "cv.download", f"cv:{cv.id}")
         return FileResponse(cv.file.open("rb"), as_attachment=True,
                             filename=f"cv_v{cv.version}.pdf")
 
+    @action(detail=True, methods=["post"])
+    def reextract(self, request, pk=None):
+        """Relancer l'analyse (après un échec par exemple)."""
+        cv = self.get_object()
+        process_cv(cv)
+        log(request.user, "cv.reextract", f"cv:{cv.id}")
+        return Response(self.get_serializer(cv).data)
+
+    @action(detail=True, methods=["post"], url_path="apply-to-profile")
+    def apply_to_profile(self, request, pk=None):
+        """Le candidat a vérifié l'analyse : on l'applique à son profil."""
+        cv = self.get_object()
+        if cv.extraction_status != CVVersion.Extraction.DONE:
+            raise ValidationError("L'analyse de ce CV n'est pas terminée.")
+        data = cv.extracted_data or {}
+        p = cv.candidate
+        p.skills = [s.get("name", "") for s in data.get("skills", [])]
+        p.experiences = [
+            {k: e.get(k, "") for k in ("title", "organization", "duration", "description")}
+            for e in data.get("experiences", [])
+        ]
+        p.projects = [
+            {k: pr.get(k, "") for k in ("name", "technologies", "description")}
+            for pr in data.get("projects", [])
+        ]
+        p.education = "\n".join(
+            " - ".join(x for x in (e.get("degree"), e.get("institution"), e.get("years")) if x)
+            for e in data.get("education", [])
+        )
+        p.languages = [
+            f'{l.get("name", "")} ({l["level"]})' if l.get("level") else l.get("name", "")
+            for l in data.get("languages", [])
+        ]
+        p.save()
+        log(request.user, "profile.apply_cv", f"profile:{p.id}", cv=cv.id)
+        return Response({"detail": "Profil mis à jour"})
 
 class ApplicationViewSet(viewsets.ModelViewSet):
     serializer_class = ApplicationSerializer
