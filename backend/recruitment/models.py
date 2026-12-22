@@ -1,0 +1,121 @@
+import uuid
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator
+from django.db import models
+
+User = settings.AUTH_USER_MODEL
+
+
+class CandidateProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="candidate_profile")
+    full_name = models.CharField(max_length=200, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    education = models.TextField(blank=True)
+    skills = models.JSONField(default=list, blank=True)
+    experiences = models.JSONField(default=list, blank=True)
+    projects = models.JSONField(default=list, blank=True)
+    languages = models.JSONField(default=list, blank=True)
+
+    def __str__(self):
+        return self.full_name or self.user.username
+
+
+class JobOffer(models.Model):
+    class Status(models.TextChoices):
+        OPEN = "open", "Ouverte"
+        CLOSED = "closed", "Fermée"
+
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    required_skills = models.JSONField(default=list)       # critères obligatoires
+    nice_to_have_skills = models.JSONField(default=list)   # critères souhaités
+    min_experience_months = models.PositiveIntegerField(default=0)
+    language_required = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+
+
+def cv_upload_path(instance, filename):
+    # Nom aléatoire : non devinable, le nom d'origine n'est pas conservé
+    return f"cvs/candidate_{instance.candidate_id}/{uuid.uuid4().hex}.pdf"
+
+
+class CVVersion(models.Model):
+    class Extraction(models.TextChoices):
+        PENDING = "pending", "En attente"
+        DONE = "done", "Terminée"
+        FAILED = "failed", "Échec"
+
+    candidate = models.ForeignKey(CandidateProfile, on_delete=models.CASCADE, related_name="cv_versions")
+    version = models.PositiveIntegerField()
+    file = models.FileField(upload_to=cv_upload_path)
+    is_active = models.BooleanField(default=True)
+    extraction_status = models.CharField(max_length=10, choices=Extraction.choices, default=Extraction.PENDING)
+    extracted_text = models.TextField(blank=True)
+    extracted_data = models.JSONField(default=dict, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("candidate", "version")
+        ordering = ["-version"]
+
+
+class Application(models.Model):
+    class Status(models.TextChoices):
+        RECEIVED = "received", "Reçue"
+        UNDER_REVIEW = "under_review", "En cours d'étude"
+        SHORTLISTED = "shortlisted", "Présélectionnée"
+        INTERVIEW = "interview_scheduled", "Entretien planifié"
+        REJECTED = "rejected", "Refusée"
+        ACCEPTED = "accepted", "Acceptée"
+
+    candidate = models.ForeignKey(CandidateProfile, on_delete=models.CASCADE, related_name="applications")
+    offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name="applications")
+    cv_version = models.ForeignKey(CVVersion, on_delete=models.PROTECT, related_name="applications")
+    status = models.CharField(max_length=25, choices=Status.choices, default=Status.RECEIVED)
+    applied_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("candidate", "offer")
+
+
+class MatchResult(models.Model):
+    """Un résultat par candidature, avec la version du CV analysée."""
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="matches")
+    cv_version = models.ForeignKey(CVVersion, on_delete=models.CASCADE, related_name="+")
+    score = models.PositiveSmallIntegerField(validators=[MaxValueValidator(100)])
+    # [{"criterion": "Django", "status": "present|partial|missing", "evidence": "..."}]
+    criteria = models.JSONField(default=list)
+    summary = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Interview(models.Model):
+    class Status(models.TextChoices):
+        PROPOSED = "proposed", "Proposé"
+        CONFIRMED = "confirmed", "Confirmé"
+        CANCELLED = "cancelled", "Annulé"
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="interviews")
+    scheduled_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PROPOSED)
+    questions = models.JSONField(default=list, blank=True)
+    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AuditLog(models.Model):
+    """Historique des actions sensibles."""
+    user = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+    action = models.CharField(max_length=100)
+    target = models.CharField(max_length=100)
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
