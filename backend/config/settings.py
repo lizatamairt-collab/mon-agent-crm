@@ -21,6 +21,7 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv(BASE_DIR / ".env")
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
@@ -150,3 +151,13 @@ SIMPLE_JWT = {
 
 
 MEDIA_ROOT = BASE_DIR / "media"
+
+
+
+
+
+
+
+
+AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL", "http://localhost:8000")
+INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "cle-interne-dev-locale")

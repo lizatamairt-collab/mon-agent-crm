@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
 import {
@@ -8,7 +9,6 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-
 import { Chat } from "@/components/chat";
 
 const geistSans = Geist({
@@ -37,19 +37,21 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body>
-  <Chat>
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-14 items-center gap-2 border-b px-4">
-          <SidebarTrigger />
-          <h1 className="font-semibold">Mon Agent CRM</h1>
-        </header>
-        <main className="p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
-  </Chat>
-</body>
+        <Suspense fallback={<p className="p-6">Chargement...</p>}>
+          <Chat>
+            <SidebarProvider>
+              <AppSidebar />
+              <SidebarInset>
+                <header className="flex h-14 items-center gap-2 border-b px-4">
+                  <SidebarTrigger />
+                  <h1 className="font-semibold">Mon Agent CRM</h1>
+                </header>
+                <main className="p-6">{children}</main>
+              </SidebarInset>
+            </SidebarProvider>
+          </Chat>
+        </Suspense>
+      </body>
     </html>
   );
 }
