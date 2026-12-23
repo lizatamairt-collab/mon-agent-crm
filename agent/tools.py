@@ -141,11 +141,12 @@ def propose_interview(application_id: int, scheduled_at: str, reason: str = "") 
 
 
 @tool
-def propose_rejection(application_id: int, reason: str = "") -> str:
-    """PROPOSE de refuser une candidature. N'exécute rien : le recruteur doit confirmer."""
-    return _propose("reject", application_id, reason=reason)
-
-
+def propose_rejection(application_id: int, reason: str = "", email_body: str = "") -> str:
+    """PROPOSE de refuser une candidature. N'exécute rien : le recruteur doit confirmer.
+    email_body : brouillon d'e-mail de refus pour le candidat (60 à 120 mots, poli et respectueux),
+    sans score, sans comparaison avec d'autres candidats et sans motif personnel. Le recruteur pourra
+    le relire et le modifier avant l'envoi. Laisse vide si aucun e-mail n'est souhaité."""
+    return _propose("reject", application_id, reason=reason, email_body=email_body)
 # ---------- Outils du candidat (ses propres données uniquement) ----------
 
 @tool
@@ -170,7 +171,54 @@ def get_my_cv_status() -> str:
         for c in data
     ])
 
+def _clean_list(values, limit: int = 30, size: int = 60) -> list[str]:
+    cleaned: list[str] = []
+    for value in values or []:
+        value = " ".join(str(value).split())[:size]
+        if value and value.lower() not in [c.lower() for c in cleaned]:
+            cleaned.append(value)
+    return cleaned[:limit]
 
+
+@tool
+def update_my_profile(add_skills: list[str] | None = None, remove_skills: list[str] | None = None,
+                      education: str | None = None) -> str:
+    """Met à jour MON profil de candidat : ajoute ou retire des compétences, ou remplace la formation.
+    Ne concerne que le profil du candidat connecté. Le fichier PDF du CV se dépose sur la page « Profile »."""
+    profiles, err = _call("GET", "profiles/")
+    if err:
+        return err
+    if not profiles:
+        return "Aucun profil trouvé."
+    profile = profiles[0]
+    remove = {s.lower() for s in _clean_list(remove_skills)}
+    skills = [s for s in profile.get("skills", []) if str(s).lower() not in remove]
+    for skill in _clean_list(add_skills):
+        if skill.lower() not in [str(s).lower() for s in skills]:
+            skills.append(skill)
+    body: dict = {"skills": skills[:50]}
+    if education is not None:
+        body["education"] = education.strip()[:500]
+    data, err = _call("PATCH", f"profiles/{profile['id']}/", json=body)
+    if err:
+        return err
+    return _text({"updated": True, "skills": data["skills"], "education": data["education"]})
+
+
+@tool
+def refresh_profile_from_cv() -> str:
+    """Met à jour MON profil à partir de l'analyse de mon CV actif (compétences, expériences, projets,
+    formation, langues)."""
+    cvs, err = _call("GET", "cv-versions/")
+    if err:
+        return err
+    active = next((c for c in cvs if c.get("is_active")), None)
+    if not active:
+        return "Aucun CV déposé : le dépôt se fait sur la page « Profile »."
+    if active["extraction_status"] != "done":
+        return "L'analyse du CV actif n'est pas terminée ou a échoué : relance-la depuis la page « Profile »."
+    _, err = _call("POST", f"cv-versions/{active['id']}/apply-to-profile/")
+    return err or f"Profil mis à jour à partir de la version {active['version']} de ton CV."
 # ---------- Mémoire persistante (Django, séparée par utilisateur) ----------
 
 def fetch_memories() -> list[dict]:
@@ -205,6 +253,6 @@ RECRUITER_TOOLS = [
 ]
 
 
-CANDIDATE_TOOLS = [get_my_applications, get_my_cv_status]
+CANDIDATE_TOOLS = [get_my_applications, get_my_cv_status, update_my_profile, refresh_profile_from_cv]
 TOOLS_BY_ROLE = {"recruiter": RECRUITER_TOOLS, "admin": RECRUITER_TOOLS, "candidate": CANDIDATE_TOOLS}
 ALL_TOOLS = RECRUITER_TOOLS + CANDIDATE_TOOLS
