@@ -119,3 +119,33 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+
+
+class PendingAction(models.Model):
+    """Action sensible proposée par l'agent, exécutée seulement après confirmation humaine."""
+
+    class Type(models.TextChoices):
+        CHANGE_STATUS = "change_status", "Changer le statut"
+        SCHEDULE_INTERVIEW = "schedule_interview", "Planifier un entretien"
+        REJECT = "reject", "Refuser la candidature"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "En attente"
+        CONFIRMED = "confirmed", "Confirmée"
+        CANCELLED = "cancelled", "Annulée"
+
+    requested_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="pending_actions")
+    action_type = models.CharField(max_length=30, choices=Type.choices)
+    payload = models.JSONField(default=dict)
+    summary = models.TextField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    result = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -26,3 +26,11 @@ class RolePermission(BasePermission):
         allowed = getattr(view, "role_access", {}).get(role, "")
         action = METHOD_TO_ACTION.get(request.method)
         return action is not None and action in allowed
+
+
+
+class IsRecruiterOrAdmin(BasePermission):
+    """Pour les actions réservées aux rôles RH (scores, classement)."""
+
+    def has_permission(self, request, view):
+        return role_of(request.user) in ("recruiter", "admin")

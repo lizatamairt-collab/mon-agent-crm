@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Home, LogIn, Plus } from "lucide-react";
+import {
+  Briefcase,
+  Home,
+  ListOrdered,
+  LogIn,
+  LogOut,
+  Plus,
+  User,
+  UserPlus,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -10,15 +19,16 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
 
-
-
 const items = [
   { title: "Home", url: "/", icon: Home },
+  { title: "Offers", url: "/offers", icon: Briefcase },
+  { title: "Ranking", url: "/ranking", icon: ListOrdered },
+  { title: "Profile", url: "/profile", icon: User },
   { title: "Counter", url: "/counter", icon: Plus },
+  { title: "Register", url: "/register", icon: UserPlus },
   { title: "Login", url: "/login", icon: LogIn },
+  { title: "Logout", url: "/logout", icon: LogOut },
 ];
-
-
 
 export function AppSidebar() {
   return (

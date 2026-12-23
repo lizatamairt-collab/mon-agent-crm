@@ -4,6 +4,8 @@ from rest_framework import serializers
 from .models import (Application, AuditLog, CandidateProfile, CVVersion,
                      Interview, JobOffer, MatchResult)
 
+from .permissions import role_of
+
 User = get_user_model()
 
 
@@ -80,6 +82,14 @@ class InterviewSerializer(serializers.ModelSerializer):
         model = Interview
         fields = "__all__"
         read_only_fields = ("created_by", "created_at")
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        # Un candidat ne voit jamais les questions ni les réponses attendues
+        if request is not None and role_of(request.user) == "candidate":
+            data.pop("questions", None)
+        return data
 
 
 class AuditLogSerializer(serializers.ModelSerializer):

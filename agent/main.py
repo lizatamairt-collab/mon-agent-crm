@@ -3,8 +3,18 @@ from copilotkit import LangGraphAGUIAgent
 from fastapi import FastAPI
 
 from agent import graph
+from cv_extraction import router as cv_router
+
+from matching import router as match_router
+
+from interview import router as interview_router
+
+
 
 app = FastAPI()
+app.include_router(cv_router)
+app.include_router(match_router)
+app.include_router(interview_router)
 
 # --- Compteur ---
 counter = {"value": 0}

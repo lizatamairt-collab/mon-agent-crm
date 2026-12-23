@@ -16,11 +16,16 @@ from .services import process_cv
 from .audit import log
 from .models import (Application, AuditLog, CandidateProfile, CVVersion,
                      Interview, JobOffer, MatchResult)
-from .permissions import RolePermission, role_of
+from .matching import MatchError, evaluate_application
+from .permissions import IsRecruiterOrAdmin, RolePermission, role_of
 from .serializers import (ApplicationSerializer, AuditLogSerializer,
                           CandidateProfileSerializer, CVVersionSerializer,
                           InterviewSerializer, JobOfferSerializer,
                           MatchResultSerializer, RegisterSerializer)
+
+
+
+from .questions import QuestionError, generate_questions as build_questions
 
 User = get_user_model()
 
@@ -106,6 +111,12 @@ class CVVersionViewSet(viewsets.ModelViewSet):
             last = profile.cv_versions.aggregate(m=Max("version"))["m"] or 0
             profile.cv_versions.update(is_active=False)  # l'ancienne version est conservée
             cv = serializer.save(candidate=profile, version=last + 1, is_active=True)
+         # Les candidatures encore en cours d'étude suivent le CV le plus récent ;
+        # une fois présélectionnée, refusée... la version est figée.
+        Application.objects.filter(
+            candidate=profile,
+            status__in=[Application.Status.RECEIVED, Application.Status.UNDER_REVIEW],
+        ).update(cv_version=cv)
         log(self.request.user, "cv.upload", f"cv:{cv.id}", version=cv.version)
         process_cv(cv)  # extraction + structuration (quelques secondes)
 
@@ -190,6 +201,62 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         log(self.request.user, "application.status", f"application:{app.id}",
             old=old, new=app.status)
 
+    @action(detail=True, methods=["post"], permission_classes=[IsRecruiterOrAdmin])
+    def evaluate(self, request, pk=None):
+        """Compare le CV de la candidature à l'offre et enregistre le résultat."""
+        application = self.get_object()
+        try:
+            match = evaluate_application(application)
+        except MatchError as exc:
+            raise ValidationError(str(exc))
+        log(request.user, "application.evaluate", f"application:{application.id}",
+            score=match.score, cv_version=match.cv_version.version)
+        return Response(MatchResultSerializer(match).data, status=201)
+
+    @action(detail=False, methods=["get"], permission_classes=[IsRecruiterOrAdmin])
+    def ranking(self, request):
+        """Vue par poste : candidats classés selon leur dernière évaluation."""
+        if not request.query_params.get("offer"):
+            raise ValidationError("Le paramètre 'offer' est obligatoire.")
+        rows = []
+        for app in self.get_queryset():
+            match = app.matches.order_by("-created_at").first()
+            rows.append({
+                "application_id": app.id,
+                "candidate_name": app.candidate.full_name,
+                "status": app.status,
+                "cv_version": app.cv_version.version,
+                "cv_extraction": app.cv_version.extraction_status,
+                "score": match.score if match else None,
+                "summary": match.summary if match else "",
+                "criteria": match.criteria if match else [],
+                "evaluated_at": match.created_at if match else None,
+                "evaluated_cv_version": match.cv_version.version if match else None,
+            })
+        rows.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0)))
+        return Response(rows)
+
+    @action(detail=True, methods=["post"], url_path="generate-questions",
+            permission_classes=[IsRecruiterOrAdmin])
+    def generate_questions(self, request, pk=None):
+        """Propose des questions d'entretien (non enregistrées : le recruteur relit)."""
+        application = self.get_object()
+        try:
+            counts = {
+                key: int(request.data.get(key, 2))
+                for key in ("n_technical", "n_experience", "n_scenario")
+            }
+        except (TypeError, ValueError):
+            raise ValidationError("Les nombres de questions doivent être des entiers.")
+        if min(counts.values()) < 0 or not 1 <= sum(counts.values()) <= 10:
+            raise ValidationError("Demande entre 1 et 10 questions au total.")
+        try:
+            result = build_questions(application, counts)
+        except QuestionError as exc:
+            raise ValidationError(str(exc))
+        log(request.user, "application.generate_questions",
+            f"application:{application.id}", counts=counts)
+        return Response(result)
 
 class MatchResultViewSet(viewsets.ModelViewSet):
     serializer_class = MatchResultSerializer
