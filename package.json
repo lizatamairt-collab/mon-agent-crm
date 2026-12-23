@@ -9,7 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@ag-ui/client": "^1.0.6",
+    "@ag-ui/client": "1.0.5",
     "@base-ui/react": "^1.10.0",
     "@copilotkit/react-core": "^1.93.1",
     "@copilotkit/react-ui": "^1.93.1",
@@ -23,6 +23,9 @@
     "shadcn": "^4.24.1",
     "tw-animate-css": "^1.5.0"
   },
+  "overrides": {
+  "@ag-ui/client": "$@ag-ui/client"
+},
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
