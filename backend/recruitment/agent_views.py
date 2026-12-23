@@ -123,9 +123,11 @@ class PendingActionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
-        pending = execute_pending(self.get_object().pk, request.user)
+        email_body = request.data.get("email_body")  # brouillon éventuellement modifié
+        pending = execute_pending(self.get_object().pk, request.user, email_body)
         return Response(self.get_serializer(pending).data)
 
+    
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         pending = self.get_object()
