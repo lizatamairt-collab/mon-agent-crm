@@ -149,3 +149,15 @@ class PendingAction(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+
+class MemoryItem(models.Model):
+    """Préférence durable d'un recruteur, séparée par utilisateur."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="memories")
+    content = models.CharField(max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
