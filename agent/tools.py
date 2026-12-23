@@ -171,10 +171,40 @@ def get_my_cv_status() -> str:
     ])
 
 
+# ---------- Mémoire persistante (Django, séparée par utilisateur) ----------
+
+def fetch_memories() -> list[dict]:
+    data, err = _call("GET", "memories/")
+    if err or not isinstance(data, list):
+        return []
+    return [{"id": m["id"], "content": m["content"]} for m in data][:20]
+
+
+@tool
+def save_memory(content: str) -> str:
+    """Mémorise UNE préférence DURABLE du recruteur, en une phrase courte (critères prioritaires,
+    niveau junior ou senior visé, ton des e-mails). Jamais de données sur un candidat."""
+    data, err = _call("POST", "memories/", json={"content": content})
+    if err:
+        return err
+    return (f"Préférence mémorisée (n°{data['id']}). Le recruteur peut la modifier ou la "
+            "supprimer dans la page Memory.")
+
+
+@tool
+def delete_memory(memory_id: int) -> str:
+    """Supprime une préférence mémorisée (utilise le numéro indiqué dans la liste des préférences)."""
+    _, err = _call("DELETE", f"memories/{memory_id}/")
+    return err or "Préférence supprimée."
+
+
 RECRUITER_TOOLS = [
     list_offers, search_candidates, get_ranking, get_application, score_application,
     generate_interview_questions, propose_status_change, propose_interview, propose_rejection,
+    save_memory, delete_memory,
 ]
+
+
 CANDIDATE_TOOLS = [get_my_applications, get_my_cv_status]
 TOOLS_BY_ROLE = {"recruiter": RECRUITER_TOOLS, "admin": RECRUITER_TOOLS, "candidate": CANDIDATE_TOOLS}
 ALL_TOOLS = RECRUITER_TOOLS + CANDIDATE_TOOLS
