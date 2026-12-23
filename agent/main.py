@@ -4,19 +4,17 @@ from fastapi import FastAPI
 
 from agent import graph
 from cv_extraction import router as cv_router
-
-from matching import router as match_router
-
 from interview import router as interview_router
-
-
+from matching import router as match_router
+from security import AgentAuthMiddleware
 
 app = FastAPI()
+app.add_middleware(AgentAuthMiddleware)
 app.include_router(cv_router)
 app.include_router(match_router)
 app.include_router(interview_router)
 
-# --- Compteur ---
+# --- Compteur (Partie 2 du TP) ---
 counter = {"value": 0}
 
 
@@ -37,12 +35,12 @@ def decrement():
     return counter
 
 
-# --- Agent IA (protocole AG-UI) ---
+# --- Agent IA (protocole AG-UI), joignable uniquement via Django ---
 add_langgraph_fastapi_endpoint(
     app=app,
     agent=LangGraphAGUIAgent(
         name="default",
-        description="Assistant IA du CRM",
+        description="Assistant RH",
         graph=graph,
     ),
     path="/agent",
