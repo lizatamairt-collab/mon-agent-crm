@@ -161,3 +161,28 @@ class MemoryItem(models.Model):
 
     class Meta:
         ordering = ["-updated_at"]
+
+
+
+
+class ScoringConfig(models.Model):
+    """Pondérations de la grille de score (une seule ligne, modifiable par l'administrateur)."""
+    required = models.PositiveSmallIntegerField(default=40)
+    nice = models.PositiveSmallIntegerField(default=20)
+    experience = models.PositiveSmallIntegerField(default=25)
+    education = models.PositiveSmallIntegerField(default=15)
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def current(cls):
+        config, _ = cls.objects.get_or_create(pk=1)
+        return config
+
+    def weights(self):
+        return {
+            "required": self.required,
+            "nice": self.nice,
+            "experience": self.experience,
+            "education": self.education,
+        }

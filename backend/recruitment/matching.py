@@ -1,10 +1,8 @@
 import requests
 from django.conf import settings
 
-from .models import MatchResult
+from .models import MatchResult, ScoringConfig
 
-# Grille d'exemple du sujet : à valider avec le responsable RH
-WEIGHTS = {"required": 40, "nice": 20, "experience": 25, "education": 15}
 STATUS_VALUE = {"present": 1.0, "partial": 0.5, "missing": 0.0}
 
 
@@ -35,34 +33,39 @@ def build_criteria(offer):
     add("education", "Formation pertinente",
         f"Formation en rapport avec le poste « {offer.title} ».")
     if offer.language_required:
-         add("education", f"Langue : {offer.language_required}",
-            f"Niveau en {offer.language_required}. Statut 'present' seulement si le CV "
-            f"indique un niveau bon, courant ou avancé (ou équivalent). Un niveau "
-            f"intermédiaire ou débutant est 'partial'. Aucune mention : 'missing'.")
+        add("education", f"Langue : {offer.language_required}",
+            f"Niveau en {offer.language_required}. Statut 'present' seulement si le CV indique "
+            f"un niveau bon, courant ou avancé (ou équivalent). Un niveau intermédiaire ou "
+            f"débutant est 'partial'. Aucune mention : 'missing'.")
     return criteria
 
 
-def compute_score(results):
+def compute_score(results, weights=None):
     """Score calculé en code (pas par le LLM). Catégories vides : poids redistribués."""
+    weights = weights or ScoringConfig.current().weights()
     by_category = {}
     for r in results:
         by_category.setdefault(r["category"], []).append(STATUS_VALUE[r["status"]])
-    total_weight = sum(WEIGHTS[c] for c in by_category)
+    total_weight = sum(weights[c] for c in by_category)
     if total_weight == 0:
         return 0
-    points = sum(WEIGHTS[c] * (sum(v) / len(v)) for c, v in by_category.items())
+    points = sum(weights[c] * (sum(v) / len(v)) for c, v in by_category.items())
     return round(100 * points / total_weight)
 
 
-def build_summary(score, results):
+def build_summary(score, results, weights=None):
+    weights = weights or ScoringConfig.current().weights()
     present = [r["criterion"] for r in results if r["status"] == "present"]
     partial = [r["criterion"] for r in results if r["status"] == "partial"]
     missing_required = [r["criterion"] for r in results
                         if r["category"] == "required" and r["status"] == "missing"]
     unverified = [r["criterion"] for r in results if not r.get("verified", True)]
 
-    lines = [f"Score {score}/100. Grille : obligatoires 40 %, souhaitées 20 %, "
-             f"expérience et projets 25 %, formation et langue 15 %."]
+    lines = [
+        f"Score {score}/100. Grille : obligatoires {weights['required']} %, "
+        f"souhaitées {weights['nice']} %, expérience et projets {weights['experience']} %, "
+        f"formation et langue {weights['education']} %."
+    ]
     if present:
         lines.append("Preuves concrètes : " + ", ".join(present) + ".")
     if partial:
@@ -111,8 +114,9 @@ def evaluate_application(application) -> MatchResult:
             "verified": j.get("verified", True),
         })
 
-    score = compute_score(results)
+    weights = ScoringConfig.current().weights()
+    score = compute_score(results, weights)
     return MatchResult.objects.create(
         application=application, cv_version=cv, score=score,
-        criteria=results, summary=build_summary(score, results),
+        criteria=results, summary=build_summary(score, results, weights),
     )
