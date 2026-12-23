@@ -19,7 +19,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -28,16 +28,16 @@ import {
 type Who = "all" | "guest" | "user" | string[];
 
 const items: { title: string; url: string; icon: typeof Home; who: Who }[] = [
-  { title: "Home", url: "/", icon: Home, who: "all" },
-  { title: "Offers", url: "/offers", icon: Briefcase, who: ["candidate", "recruiter", "admin"] },
-  { title: "Ranking", url: "/ranking", icon: ListOrdered, who: ["recruiter", "admin"] },
-  { title: "Memory", url: "/memory", icon: Brain, who: ["recruiter", "admin"] },
+  { title: "Accueil", url: "/", icon: Home, who: "all" },
+  { title: "Offres", url: "/offers", icon: Briefcase, who: ["candidate", "recruiter", "admin"] },
+  { title: "Classement", url: "/ranking", icon: ListOrdered, who: ["recruiter", "admin"] },
+  { title: "Mémoire", url: "/memory", icon: Brain, who: ["recruiter", "admin"] },
   { title: "Administration", url: "/administration", icon: Shield, who: ["admin"] },
-  { title: "Profile", url: "/profile", icon: User, who: ["candidate"] },
-  { title: "Counter", url: "/counter", icon: Plus, who: "all" },
-  { title: "Register", url: "/register", icon: UserPlus, who: "guest" },
-  { title: "Login", url: "/login", icon: LogIn, who: "guest" },
-  { title: "Logout", url: "/logout", icon: LogOut, who: "user" },
+  { title: "Mon profil", url: "/profile", icon: User, who: ["candidate"] },
+  { title: "Compteur", url: "/counter", icon: Plus, who: "all" },
+  { title: "Créer un compte", url: "/register", icon: UserPlus, who: "guest" },
+  { title: "Se connecter", url: "/login", icon: LogIn, who: "guest" },
+  { title: "Se déconnecter", url: "/logout", icon: LogOut, who: "user" },
 ];
 
 function visible(who: Who, role: string | null) {
@@ -61,19 +61,35 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-3 px-2 py-3">
+          <span
+            aria-hidden
+            className="relative h-8 w-8 shrink-0 rounded-[5px] border border-sidebar-border"
+          >
+            <span className="absolute inset-x-1.5 top-2 h-px bg-sidebar-foreground/50" />
+            <span className="absolute inset-x-1.5 top-4 h-2 bg-[var(--mark)]" />
+          </span>
+          <div className="leading-tight">
+            <p className="font-semibold text-sidebar-foreground">Mon Agent CRM</p>
+            <p className="text-xs text-sidebar-foreground/70">Recrutement assisté par IA</p>
+          </div>
+        </div>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarMenu>
             {items
               .filter((item) => visible(item.who, role))
               .map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton render={<Link href={item.url} />}>
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                <SidebarMenuButton
+                  key={item.title}
+                  isActive={pathname === item.url}
+                  render={<Link href={item.url} />}
+                >
+                  <item.icon />
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
               ))}
           </SidebarMenu>
         </SidebarGroup>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { errorText } from "@/components/kit";
 
 type Pending = {
   id: number;
@@ -51,7 +52,7 @@ export function PendingActions() {
     setMessage(
       res.ok
         ? verb === "confirm" ? data.result || "Action exécutée." : "Action annulée."
-        : JSON.stringify(data),
+        : errorText(data),
     );
     setBusy(null);
     load();
@@ -60,49 +61,63 @@ export function PendingActions() {
   if (items.length === 0 && !message) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 max-h-[70vh] w-[30rem] max-w-[90vw] -translate-x-1/2 space-y-2 overflow-auto rounded-lg border bg-white p-3 shadow-lg">
-      <div className="flex items-center justify-between">
-        <strong className="text-sm">Validations en attente ({items.length})</strong>
+    <section
+      aria-label="Validations en attente"
+      className="fixed bottom-4 left-1/2 z-50 max-h-[70vh] w-[32rem] max-w-[92vw] -translate-x-1/2 overflow-auto rounded-md border bg-card shadow-xl"
+    >
+      <div className="flex items-center justify-between border-b px-4 py-2.5">
+        <h2 className="text-sm font-semibold">Validations en attente ({items.length})</h2>
         {message && (
-          <button className="text-xs underline" onClick={() => setMessage("")}>
-            masquer
+          <button className="text-xs underline underline-offset-4" onClick={() => setMessage("")}>
+            Masquer le message
           </button>
         )}
       </div>
-      {message && <p className="text-xs text-gray-600">{message}</p>}
+      {message && (
+        <p role="status" className="border-b bg-muted px-4 py-2 text-sm">
+          {message}
+        </p>
+      )}
 
-      {items.map((item) => (
-        <div key={item.id} className="space-y-2 rounded-md border p-2 text-sm">
-          <p>{item.summary}</p>
+      <div className="divide-y">
+        {items.map((item) => (
+          <div key={item.id} className="space-y-3 border-l-4 border-l-[var(--warn)] px-4 py-3 text-sm">
+            <p>{item.summary}</p>
 
-          {item.payload?.email_body !== undefined && (
-            <details open className="text-xs">
-              <summary className="cursor-pointer font-semibold">
-                E-mail de refus (relis et modifie avant de confirmer)
-              </summary>
-              <textarea
-                className="mt-1 w-full rounded-md border p-2"
-                rows={7}
-                maxLength={1500}
-                value={drafts[item.id] ?? item.payload.email_body}
-                onChange={(e) => setDrafts({ ...drafts, [item.id]: e.target.value })}
-              />
-              <p className="text-gray-500">
-                Vide le texte pour refuser sans envoyer d&apos;e-mail.
-              </p>
-            </details>
-          )}
+            {item.payload?.email_body !== undefined && (
+              <details open>
+                <summary className="cursor-pointer font-medium">
+                  E-mail de refus : relis et modifie avant de confirmer
+                </summary>
+                <textarea
+                  className="mt-2 w-full border p-2 text-sm"
+                  rows={7}
+                  maxLength={1500}
+                  value={drafts[item.id] ?? item.payload.email_body}
+                  onChange={(e) => setDrafts({ ...drafts, [item.id]: e.target.value })}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Vide le texte pour refuser sans envoyer d&apos;e-mail.
+                </p>
+              </details>
+            )}
 
-          <div className="flex gap-2">
-            <Button size="sm" disabled={busy === item.id} onClick={() => act(item, "confirm")}>
-              Confirmer
-            </Button>
-            <Button size="sm" variant="outline" disabled={busy === item.id} onClick={() => act(item, "cancel")}>
-              Annuler
-            </Button>
+            <div className="flex gap-2">
+              <Button size="sm" disabled={busy === item.id} onClick={() => act(item, "confirm")}>
+                Confirmer
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy === item.id}
+                onClick={() => act(item, "cancel")}
+              >
+                Annuler
+              </Button>
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }

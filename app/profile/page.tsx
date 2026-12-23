@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { PageHeader, Panel, errorText } from "@/components/kit";
 
 type Extracted = {
   skills?: { name: string }[];
@@ -30,8 +32,18 @@ const STATUS_LABEL = {
   failed: "Analyse échouée",
 };
 
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
 export default function ProfilePage() {
   const [role, setRole] = useState("");
+  const [guest, setGuest] = useState(false);
   const [cvs, setCvs] = useState<CV[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [skillsText, setSkillsText] = useState("");
@@ -41,7 +53,7 @@ export default function ProfilePage() {
 
   async function load() {
     const me = await fetch("/api/django/me");
-    if (me.status === 401) return setMessage("Non connecté : va sur /login");
+    if (me.status === 401) return setGuest(true);
     const { role } = await me.json();
     setRole(role);
     if (role !== "candidate") return;
@@ -66,7 +78,7 @@ export default function ProfilePage() {
     const data = new FormData();
     data.append("file", file);
     const res = await fetch("/api/django/cv-versions", { method: "POST", body: data });
-    setMessage(res.ok ? "CV déposé et analysé." : JSON.stringify(await res.json()));
+    setMessage(res.ok ? "CV déposé et analysé." : errorText(await res.json()));
     e.target.value = "";
     setBusy(false);
     load();
@@ -75,7 +87,7 @@ export default function ProfilePage() {
   async function post(path: string, okMessage: string) {
     setBusy(true);
     const res = await fetch(path, { method: "POST" });
-    setMessage(res.ok ? okMessage : JSON.stringify(await res.json()));
+    setMessage(res.ok ? okMessage : errorText(await res.json()));
     setBusy(false);
     load();
   }
@@ -90,133 +102,154 @@ export default function ProfilePage() {
         education,
       }),
     });
-    setMessage(res.ok ? "Profil enregistré." : JSON.stringify(await res.json()));
+    setMessage(res.ok ? "Profil enregistré." : errorText(await res.json()));
     load();
   }
 
+  if (guest) {
+    return (
+      <p>
+        <Link href="/login" className="underline underline-offset-4">Connectez-vous</Link> pour accéder à votre profil.
+      </p>
+    );
+  }
   if (role && role !== "candidate") {
     return <p>Cette page est réservée aux candidats.</p>;
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Mon profil et mon CV</h2>
+      <PageHeader title="Mon profil">
+        Chaque dépôt crée une nouvelle version active. Les versions précédentes restent conservées.
+      </PageHeader>
 
-      <label className="block">
-        <span className="mb-2 block text-sm">
-          Déposer ou remplacer mon CV (PDF avec texte, 5 Mo max)
+      <label className="block max-w-xl cursor-pointer rounded-md border border-dashed bg-card p-5">
+        <span className="font-medium">Choisir un fichier PDF</span>
+        <span className="block text-sm text-muted-foreground">
+          Le PDF doit contenir du texte sélectionnable (pas un scan). 5 Mo maximum.
         </span>
-        <input type="file" accept="application/pdf" onChange={upload} disabled={busy} />
+        <input type="file" accept="application/pdf" onChange={upload} disabled={busy} className="mt-3 block text-sm" />
       </label>
-      {message && <p className="text-sm">{message}</p>}
+      {message && <p role="status" className="text-sm">{message}</p>}
 
-      <ul className="space-y-4">
+      {cvs.length === 0 && (
+        <p className="text-muted-foreground">Aucun CV déposé pour le moment.</p>
+      )}
+
+      <div className="space-y-4">
         {cvs.map((cv) => (
-          <li key={cv.id} className="space-y-2 rounded-lg border p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <strong>
-                Version {cv.version}
-                {cv.is_active && " (active)"}
-              </strong>
-              <span className="text-sm">
-                {new Date(cv.uploaded_at).toLocaleDateString("fr-FR")} ·{" "}
-                {STATUS_LABEL[cv.extraction_status]}
+          <Panel
+            key={cv.id}
+            title={`Version ${cv.version}${cv.is_active ? ", version active" : ""}`}
+            action={
+              <span className="text-sm text-muted-foreground">
+                {new Date(cv.uploaded_at).toLocaleDateString("fr-FR")}
               </span>
-              <a href={`/api/django/cv-versions/${cv.id}/download`}>
-                <Button variant="outline" size="sm">Télécharger</Button>
-              </a>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() =>
-                  post(`/api/django/cv-versions/${cv.id}/reextract`, "Analyse relancée.")
-                }
-              >
-                Relancer l&apos;analyse
-              </Button>
-              {cv.extraction_status === "done" && (
+            }
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="mr-2 text-sm font-medium"
+                  style={{
+                    color:
+                      cv.extraction_status === "done"
+                        ? "var(--ok)"
+                        : cv.extraction_status === "failed"
+                          ? "var(--bad)"
+                          : "var(--warn)",
+                  }}
+                >
+                  {STATUS_LABEL[cv.extraction_status]}
+                </span>
+                <a href={`/api/django/cv-versions/${cv.id}/download`}>
+                  <Button variant="outline" size="sm">Télécharger</Button>
+                </a>
                 <Button
+                  variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={() =>
-                    post(
-                      `/api/django/cv-versions/${cv.id}/apply-to-profile`,
-                      "Informations appliquées à ton profil.",
-                    )
-                  }
+                  onClick={() => post(`/api/django/cv-versions/${cv.id}/reextract`, "Analyse relancée.")}
                 >
-                  Utiliser pour mon profil
+                  Relancer l&apos;analyse
                 </Button>
-              )}
-            </div>
-
-            {cv.extraction_status === "failed" && (
-              <p className="text-sm text-red-600">{cv.extracted_data.error}</p>
-            )}
-
-            {cv.extraction_status === "done" && (
-              <div className="space-y-1 text-sm">
-                <p>
-                  <strong>Compétences :</strong>{" "}
-                  {cv.extracted_data.skills?.map((s) => s.name).join(", ") || "aucune"}
-                </p>
-                <p>
-                  <strong>Expériences :</strong>{" "}
-                  {cv.extracted_data.experiences
-                    ?.map((e) => `${e.title}${e.duration ? ` (${e.duration})` : ""}`)
-                    .join(" ; ") || "aucune"}
-                </p>
-                <p>
-                  <strong>Projets :</strong>{" "}
-                  {cv.extracted_data.projects?.map((p) => p.name).join(" ; ") || "aucun"}
-                </p>
-                <p>
-                  <strong>Formation :</strong>{" "}
-                  {cv.extracted_data.education
-                    ?.map((e) => `${e.degree} ${e.years}`)
-                    .join(" ; ") || "aucune"}
-                </p>
-                <p>
-                  <strong>Langues :</strong>{" "}
-                  {cv.extracted_data.languages
-                    ?.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`)
-                    .join(", ") || "aucune"}
-                </p>
-                {!!cv.extracted_data.dropped && (
-                  <p className="text-xs text-gray-500">
-                    {cv.extracted_data.dropped} élément(s) ignoré(s) faute de preuve dans le CV.
-                  </p>
+                {cv.extraction_status === "done" && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      post(
+                        `/api/django/cv-versions/${cv.id}/apply-to-profile`,
+                        "Informations appliquées à ton profil.",
+                      )
+                    }
+                  >
+                    Utiliser pour mon profil
+                  </Button>
                 )}
               </div>
-            )}
-          </li>
+
+              {cv.extraction_status === "failed" && (
+                <p role="alert" className="text-sm text-[var(--bad)]">{cv.extracted_data.error}</p>
+              )}
+
+              {cv.extraction_status === "done" && (
+                <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
+                  <Row label="Compétences">
+                    {cv.extracted_data.skills?.map((s) => s.name).join(", ") || "Aucune"}
+                  </Row>
+                  <Row label="Expériences">
+                    {cv.extracted_data.experiences
+                      ?.map((e) => `${e.title}${e.duration ? ` (${e.duration})` : ""}`)
+                      .join(" ; ") || "Aucune"}
+                  </Row>
+                  <Row label="Projets">
+                    {cv.extracted_data.projects?.map((p) => p.name).join(" ; ") || "Aucun"}
+                  </Row>
+                  <Row label="Formation">
+                    {cv.extracted_data.education?.map((e) => `${e.degree} ${e.years}`).join(" ; ") || "Aucune"}
+                  </Row>
+                  <Row label="Langues">
+                    {cv.extracted_data.languages
+                      ?.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`)
+                      .join(", ") || "Aucune"}
+                  </Row>
+                </dl>
+              )}
+              {!!cv.extracted_data.dropped && (
+                <p className="text-xs text-muted-foreground">
+                  {cv.extracted_data.dropped} élément(s) ignoré(s) faute de preuve dans le CV.
+                </p>
+              )}
+            </div>
+          </Panel>
         ))}
-      </ul>
+      </div>
 
       {profile && (
-        <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="font-semibold">Mes informations ({profile.full_name})</h3>
-          <label className="block text-sm">
-            Compétences (séparées par des virgules)
-            <textarea
-              className="mt-1 w-full rounded-md border p-2"
-              rows={2}
-              value={skillsText}
-              onChange={(e) => setSkillsText(e.target.value)}
-            />
-          </label>
-          <label className="block text-sm">
-            Formation
-            <textarea
-              className="mt-1 w-full rounded-md border p-2"
-              rows={3}
-              value={education}
-              onChange={(e) => setEducation(e.target.value)}
-            />
-          </label>
-          <Button onClick={saveProfile}>Enregistrer mon profil</Button>
-        </div>
+        <Panel title={`Mes informations, ${profile.full_name}`}>
+          <div className="max-w-xl space-y-4">
+            <label className="block text-sm font-medium">
+              Compétences, séparées par des virgules
+              <textarea
+                className="mt-1 w-full border p-2 text-sm font-normal"
+                rows={2}
+                value={skillsText}
+                onChange={(e) => setSkillsText(e.target.value)}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Formation
+              <textarea
+                className="mt-1 w-full border p-2 text-sm font-normal"
+                rows={3}
+                value={education}
+                onChange={(e) => setEducation(e.target.value)}
+              />
+            </label>
+            <Button onClick={saveProfile}>Enregistrer mon profil</Button>
+          </div>
+        </Panel>
       )}
     </div>
   );

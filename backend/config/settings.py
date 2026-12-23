@@ -134,6 +134,8 @@ MAILERS = {
     },
 }
 
+DEFAULT_FROM_EMAIL = "recrutement@exemple.local"
+
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -153,16 +155,5 @@ SIMPLE_JWT = {
 MEDIA_ROOT = BASE_DIR / "media"
 
 
-
-
-
-
-
-
 AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL", "http://localhost:8000")
 INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "cle-interne-dev-locale")
-
-
-
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = "recrutement@exemple.local"

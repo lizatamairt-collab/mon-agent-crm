@@ -10,8 +10,9 @@ export function Chat({ children }: { children: React.ReactNode }) {
       {children}
       <CopilotPopup
         labels={{
-          title: "Assistant IA",
-          initial: "Bonjour ! Comment puis-je vous aider ?",
+          title: "Assistant RH",
+          initial: "Bonjour. Posez votre question sur les offres, les candidatures ou les profils.",
+          placeholder: "Écrivez votre question",
         }}
       />
     </CopilotKit>

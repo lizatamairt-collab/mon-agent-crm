@@ -204,7 +204,7 @@ export default function InterviewPage() {
               onChange={(e) => updateText(i, e.target.value)}
             />
             {q.cv_evidence && (
-              <p className="text-xs text-gray-600">Passage du CV : « {q.cv_evidence} »</p>
+              <p className="text-sm leading-7">Passage du CV : <span className="evidence">« {q.cv_evidence} »</span></p>
             )}
             {!q.evidence_verified && (
               <p className="text-xs text-amber-700">

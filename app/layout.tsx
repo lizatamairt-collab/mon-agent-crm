@@ -1,29 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Suspense } from "react";
+import { Newsreader, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-import {
-  SidebarProvider,
-  SidebarInset,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { Topbar } from "@/components/topbar";
 import { Chat } from "@/components/chat";
+import { PendingActions } from "@/components/pending-actions";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const ui = Schibsted_Grotesk({ variable: "--font-ui", subsets: ["latin"] });
+const quote = Newsreader({
+  variable: "--font-quote",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
   title: "Mon Agent CRM",
-  description: "Application CRM avec agent IA",
+  description: "Application de recrutement assistée par un agent IA",
 };
 
 export default function RootLayout({
@@ -32,25 +26,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body>
-        <Suspense fallback={<p className="p-6">Chargement...</p>}>
-          <Chat>
-            <SidebarProvider>
-              <AppSidebar />
-              <SidebarInset>
-                <header className="flex h-14 items-center gap-2 border-b px-4">
-                  <SidebarTrigger />
-                  <h1 className="font-semibold">Mon Agent CRM</h1>
-                </header>
-                <main className="p-6">{children}</main>
-              </SidebarInset>
-            </SidebarProvider>
-          </Chat>
-        </Suspense>
+    <html lang="fr" className={`${ui.variable} ${quote.variable} h-full antialiased`}>
+      <body className="min-h-full">
+        <Chat>
+          <SidebarProvider>
+            <AppSidebar />
+            <SidebarInset>
+              <Topbar />
+              <main className="mx-auto w-full max-w-6xl px-6 py-8">{children}</main>
+            </SidebarInset>
+          </SidebarProvider>
+          <PendingActions />
+        </Chat>
       </body>
     </html>
   );
