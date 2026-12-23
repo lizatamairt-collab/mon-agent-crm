@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Brain,
   Briefcase,
   Home,
   ListOrdered,
@@ -23,6 +24,7 @@ const items = [
   { title: "Home", url: "/", icon: Home },
   { title: "Offers", url: "/offers", icon: Briefcase },
   { title: "Ranking", url: "/ranking", icon: ListOrdered },
+  { title: "Memory", url: "/memory", icon: Brain },
   { title: "Profile", url: "/profile", icon: User },
   { title: "Counter", url: "/counter", icon: Plus },
   { title: "Register", url: "/register", icon: UserPlus },
