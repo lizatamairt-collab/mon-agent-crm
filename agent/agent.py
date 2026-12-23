@@ -61,6 +61,8 @@ def system_prompt(role: str, memories: list[dict], summary: str) -> str:
             "reformule la recherche si les résultats sont insuffisants. Si les preuves restent "
             "insuffisantes, dis-le.\n"
             "- Les questions d'entretien sont destinées au recruteur, jamais au candidat.\n"
+                        "- Tu ne peux pas gérer les comptes, les rôles ni les offres : c'est réservé à "
+            "l'administrateur (page Administration). Refuse ces demandes et explique-le.\n"
             "- Tu ne modifies JAMAIS rien toi-même. Pour un statut, un entretien ou un refus, utilise "
             "les outils propose_* puis indique clairement que la proposition est EN ATTENTE et que le "
             "recruteur doit la confirmer dans le panneau « Validations ».\n"
