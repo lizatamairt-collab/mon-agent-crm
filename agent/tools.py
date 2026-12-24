@@ -60,18 +60,35 @@ def list_offers() -> str:
 
 
 @tool
-def search_candidates(query: str, offer_id: int | None = None) -> str:
-    """Cherche des mots-clés (ex. « Django », « Docker stage ») dans les CV actifs et retourne les
-    candidats avec l'extrait du CV qui justifie le résultat. Si rien n'est trouvé, reformule avec
-    d'autres mots-clés (synonymes, technologie voisine) et relance la recherche."""
-    params = {"q": query}
+def search_candidates(question: str, offer_id: int | None = None) -> str:
+    """Cherche dans les CV actifs les passages qui répondent à une question (ex. « Qui a déjà travaillé
+    avec Django ? »). La recherche combine similarité et jugement de pertinence, et reformule seule la
+    question si aucune preuve concrète n'est trouvée. Retourne les candidats avec l'extrait du CV et la
+    raison de pertinence. Si insufficient vaut true, aucune preuve concrète n'a été trouvée."""
+    body: dict = {"question": question}
     if offer_id:
-        params["offer"] = offer_id
-    data, err = _call("GET", "search/candidates/", params=params)
+        body["offer"] = offer_id
+    data, err = _call("POST", "rag/search/", json=body)
     if err:
         return err
-    return _text(data) if data else "Aucun CV ne contient ces mots-clés."
-
+    return _text({
+        "insufficient": data["insufficient"],
+        "method": data["method"],
+        "warning": data.get("warning", ""),
+        "queries_tried": [r["queries"] for r in data["rounds"]],
+        "candidates": [
+            {
+                "candidate": c["name"],
+                "relevance": c["relevance"],
+                "applications": c["applications"],
+                "evidence": [
+                    {"extract": p["text"][:220], "similarity": p["similarity"], "why": p["reason"]}
+                    for p in c["passages"][:2]
+                ],
+            }
+            for c in data["candidates"][:6]
+        ],
+    }, limit=4500)
 
 @tool
 def get_ranking(offer_id: int) -> str:

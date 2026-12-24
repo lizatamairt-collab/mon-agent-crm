@@ -21,6 +21,7 @@ const TITLES: Record<string, string> = {
   "/counter": "Compteur",
   "/login": "Connexion",
   "/register": "Création de compte",
+  "/search": "Recherche dans les CV",
 };
 
 export function Topbar() {

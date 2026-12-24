@@ -14,6 +14,7 @@ import {
   Shield,
   User,
   UserPlus,
+  Search,
 } from "lucide-react";
 import {
   Sidebar,
@@ -31,6 +32,7 @@ const items: { title: string; url: string; icon: typeof Home; who: Who }[] = [
   { title: "Accueil", url: "/", icon: Home, who: "all" },
   { title: "Offres", url: "/offers", icon: Briefcase, who: ["candidate", "recruiter", "admin"] },
   { title: "Classement", url: "/ranking", icon: ListOrdered, who: ["recruiter", "admin"] },
+  { title: "Recherche", url: "/search", icon: Search, who: ["recruiter", "admin"] },
   { title: "Mémoire", url: "/memory", icon: Brain, who: ["recruiter", "admin"] },
   { title: "Administration", url: "/administration", icon: Shield, who: ["admin"] },
   { title: "Mon profil", url: "/profile", icon: User, who: ["candidate"] },
