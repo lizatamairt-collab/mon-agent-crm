@@ -13,7 +13,7 @@ def extract_pdf_text(cv: CVVersion) -> str:
 
 
 def process_cv(cv: CVVersion) -> CVVersion:
-    """Extrait le texte du PDF, le fait structurer par le service agent, enregistre."""
+    """Extrait le texte du PDF, le fait structurer par le service agent, l'indexe, enregistre."""
     # 1. Texte du PDF
     try:
         text = extract_pdf_text(cv)
@@ -38,6 +38,14 @@ def process_cv(cv: CVVersion) -> CVVersion:
         return _fail(cv, f"Analyse impossible : {str(exc)[:200]}")
 
     cv.save()
+
+    # 3. Indexation pour la recherche (un échec n'invalide pas l'analyse)
+    try:
+        from .rag import index_cv
+
+        index_cv(cv)
+    except Exception as exc:
+        print(f"[rag] indexation impossible pour le CV {cv.id} : {str(exc)[:100]}", flush=True)
     return cv
 
 

@@ -186,3 +186,18 @@ class ScoringConfig(models.Model):
             "experience": self.experience,
             "education": self.education,
         }
+
+
+
+
+
+class CVPassage(models.Model):
+    """Passage d'un CV, indexé pour la recherche (RAG)."""
+    cv_version = models.ForeignKey(CVVersion, on_delete=models.CASCADE, related_name="passages")
+    position = models.PositiveIntegerField()
+    text = models.TextField()
+    embedding = models.JSONField(null=True, blank=True)
+    embedding_model = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["cv_version_id", "position"]
