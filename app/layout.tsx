@@ -28,16 +28,15 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${ui.variable} ${quote.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <Chat>
-          <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-              <Topbar />
-              <main className="mx-auto w-full max-w-6xl px-6 py-8">{children}</main>
-            </SidebarInset>
-          </SidebarProvider>
-          <PendingActions />
-        </Chat>
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarInset>
+            <Topbar />
+            <main className="mx-auto w-full max-w-6xl px-6 py-8">{children}</main>
+          </SidebarInset>
+        </SidebarProvider>
+        <PendingActions />
+        <Chat />
       </body>
     </html>
   );

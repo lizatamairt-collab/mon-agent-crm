@@ -12,7 +12,7 @@ STOP = set("""
 le la les un une des de du d l et ou en au aux avec pour par sur dans qui que quoi est sont a ont
 ce cet cette ces il elle ils elles nous vous je tu on ne pas plus se sa son ses leur leurs mon ma
 mes ton ta tes the of and to in for with is are an as at by from deja candidat candidats cv
-profil profils quel quels quelle quelles ete ayant
+profil profils quel quels quelle quelles ete ayant experience experiences
 """.split())
 
 RANK_CONSTANT = 60  # fusion de rangs (Reciprocal Rank Fusion)
@@ -36,20 +36,53 @@ def _post(path, payload, timeout=60):
 
 # ---------- Découpage et texte ----------
 
-def chunk_text(text, size=260, max_chunks=60):
-    pieces = re.split(r"(?<=[.!?])\s+|\n+", text)
-    chunks, current = [], ""
-    for piece in pieces:
-        piece = " ".join(piece.split())
-        if not piece:
-            continue
-        if current and len(current) + len(piece) + 1 > size:
-            chunks.append(current)
-            current = piece
+BULLET = re.compile(r"^[-•*–▪]\s+")
+
+
+def _split_long(body, size):
+    """Coupe un texte trop long sur les mots, sans jamais couper un mot."""
+    pieces, current = [], ""
+    for word in body.split():
+        if current and len(current) + len(word) + 1 > size:
+            pieces.append(current)
+            current = word
         else:
-            current = f"{current} {piece}".strip()
+            current = f"{current} {word}".strip()
     if current:
-        chunks.append(current)
+        pieces.append(current)
+    return pieces
+
+
+def chunk_text(text, size=320, max_chunks=60):
+    """Un passage par puce ou par paragraphe, préfixé par sa section (Formation, Projets...)."""
+    items, section, current = [], "", ""
+
+    def flush():
+        nonlocal current
+        if current.strip():
+            items.append((section, current.strip()))
+        current = ""
+
+    for raw in text.splitlines():
+        line = " ".join(raw.split())
+        if not line:
+            flush()
+            continue
+        # Ligne courte en majuscules : en-tête de section (FORMATION, EXPERIENCE...)
+        if len(line) <= 30 and line.upper() == line and any(ch.isalpha() for ch in line):
+            flush()
+            section = line.title()
+            continue
+        if BULLET.match(line):
+            flush()
+            line = BULLET.sub("", line)
+        current = f"{current} {line}".strip()  # une phrase qui passe à la ligne reste entière
+    flush()
+
+    chunks = []
+    for sec, body in items:
+        for piece in _split_long(body, size):
+            chunks.append(f"{sec} : {piece}" if sec else piece)
     return chunks[:max_chunks]
 
 
