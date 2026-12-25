@@ -32,6 +32,8 @@ SECRET_KEY = 'django-insecure-&85+$j2zs!fz#i3v^e!vus7f3-hhm70jniez4db)8j&un7kkui
 DEBUG = True
 
 ALLOWED_HOSTS = []
+if DEBUG:
+    ALLOWED_HOSTS += ["testserver", "localhost", "127.0.0.1"]
 
 
 # Application definition
