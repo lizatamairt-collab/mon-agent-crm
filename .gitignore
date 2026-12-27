@@ -53,3 +53,7 @@ backend/media/
 
 
 backend/data.json
+
+
+.env*
+!.env.example
