@@ -263,6 +263,10 @@ def delete_memory(memory_id: int) -> str:
     return err or "Préférence supprimée."
 
 
+def fetch_assistant_settings() -> dict:
+    data, err = _call("GET", "assistant-settings/")
+    return data if isinstance(data, dict) and not err else {}
+
 RECRUITER_TOOLS = [
     list_offers, search_candidates, get_ranking, get_application, score_application,
     generate_interview_questions, propose_status_change, propose_interview, propose_rejection,

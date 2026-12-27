@@ -25,7 +25,7 @@ export function errorText(data: unknown): string {
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-6 max-w-2xl">
-      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{title}</h1>
+      <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight">{title}</h1>
       {children && <p className="mt-1 text-muted-foreground">{children}</p>}
     </div>
   );
@@ -43,7 +43,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-md border bg-card ${className}`}>
+    <section className={`glass rounded-2xl ${className}`}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
           <h2 className="font-semibold">{title}</h2>
@@ -55,15 +55,18 @@ export function Panel({
   );
 }
 
-/** Score : un chiffre et une jauge fine. */
+/** Score : un chiffre et une jauge lumineuse. */
 export function ScoreGauge({ score }: { score: number | null }) {
   if (score === null) return <span className="text-muted-foreground">Non évalué</span>;
   const tone = score >= 75 ? "var(--ok)" : score >= 50 ? "var(--warn)" : "var(--bad)";
   return (
     <div className="flex items-center gap-2" role="img" aria-label={`Score : ${score} sur 100`}>
       <span className="w-9 text-right text-lg font-semibold tabular-nums">{score}</span>
-      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-        <span className="block h-full" style={{ width: `${score}%`, background: tone }} />
+      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
+        <span
+          className="block h-full rounded-full"
+          style={{ width: `${score}%`, background: tone, boxShadow: `0 0 10px ${tone}` }}
+        />
       </span>
     </div>
   );
@@ -88,7 +91,7 @@ export function StatusMark({ status }: { status: "present" | "partial" | "missin
       role="img"
       aria-label={MARK_LABEL[status]}
       title={MARK_LABEL[status]}
-      className="mt-1 inline-block h-3 w-3 shrink-0 border-[1.5px] border-foreground"
+      className="mt-1 inline-block h-3 w-3 shrink-0 rounded-[3px] border-[1.5px] border-foreground"
       style={{ background: fill }}
     />
   );

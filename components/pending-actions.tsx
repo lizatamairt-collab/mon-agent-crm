@@ -63,7 +63,7 @@ export function PendingActions() {
   return (
     <section
       aria-label="Validations en attente"
-      className="fixed bottom-4 left-1/2 z-50 max-h-[70vh] w-[32rem] max-w-[92vw] -translate-x-1/2 overflow-auto rounded-md border bg-card shadow-xl"
+            className="glass fixed bottom-28 left-1/2 z-50 max-h-[60vh] w-[32rem] max-w-[92vw] -translate-x-1/2 overflow-auto rounded-2xl"
     >
       <div className="flex items-center justify-between border-b px-4 py-2.5">
         <h2 className="text-sm font-semibold">Validations en attente ({items.length})</h2>

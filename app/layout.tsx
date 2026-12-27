@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Newsreader, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
 import { Topbar } from "@/components/topbar";
+import { Dock } from "@/components/dock";
 import { Chat } from "@/components/chat";
 import { PendingActions } from "@/components/pending-actions";
 
@@ -28,13 +27,9 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${ui.variable} ${quote.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset>
-            <Topbar />
-            <main className="mx-auto w-full max-w-6xl px-6 py-8">{children}</main>
-          </SidebarInset>
-        </SidebarProvider>
+        <Topbar />
+        <main className="mx-auto w-full max-w-6xl px-5 pb-32 pt-8 md:px-8">{children}</main>
+        <Dock />
         <PendingActions />
         <Chat />
       </body>

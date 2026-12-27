@@ -201,3 +201,29 @@ class CVPassage(models.Model):
 
     class Meta:
         ordering = ["cv_version_id", "position"]
+
+
+
+
+class AssistantSettings(models.Model):
+    """Personnalisation de l'assistant, propre à chaque utilisateur."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="assistant_settings")
+    name = models.CharField(max_length=30, default="Ava")
+    persona = models.CharField(max_length=30, blank=True)
+    tone = models.CharField(max_length=20, default="professionnel")
+    language = models.CharField(max_length=2, default="fr")
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class ProfileMatch(models.Model):
+    """Évaluation d'un profil pour une offre, même sans candidature (vue par candidat, repérage)."""
+    candidate = models.ForeignKey(CandidateProfile, on_delete=models.CASCADE, related_name="profile_matches")
+    offer = models.ForeignKey(JobOffer, on_delete=models.CASCADE, related_name="profile_matches")
+    cv_version = models.ForeignKey(CVVersion, on_delete=models.CASCADE, related_name="+")
+    score = models.PositiveSmallIntegerField(validators=[MaxValueValidator(100)])
+    criteria = models.JSONField(default=list)
+    summary = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
